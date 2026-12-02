@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3位數 1A2B 猜數字大師</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .game-container {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+    h1 { color: #333; margin-bottom: 5px; }
+    .subtitle { color: #666; font-size: 0.95em; margin-bottom: 20px; }
+    .input-group {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 15px;
+    }
+    input {
+      width: 110px;
+      padding: 10px;
+      font-size: 1.2em;
+      text-align: center;
+      border: 2px solid #ccc;
+      border-radius: 6px;
+      letter-spacing: 3px;
+    }
+    button {
+      padding: 10px 15px;
+      font-size: 1em;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background-color: #007bff;
+      color: white;
+      transition: background 0.2s;
+    }
+    button:hover { background-color: #0056b3; }
+    button.secondary { background-color: #6c757d; }
+    button.secondary:hover { background-color: #545b62; }
+    .message {
+      margin: 15px 0;
+      padding: 10px;
+      background-color: #e9ecef;
+      border-radius: 6px;
+      font-weight: bold;
+      color: #333;
+    }
+    .history-container {
+      text-align: left;
+      margin-top: 20px;
+      border-top: 1px solid #eee;
+      padding-top: 10px;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    li {
+      padding: 8px 12px;
+      border-bottom: 1px solid #f1f1f1;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>🎯 1A2B 數字猜謎</h1>
+    <p class="subtitle">請猜一組 數字不重複 的 3 位數：</p>
+    
+    <div class="input-group">
+      <input type="text" id="userGuess" maxlength="3" placeholder="例如：123">
+      <button id="submitBtn">送出猜測</button>
+      <button id="restartBtn" class="secondary">重新開始</button>
+    </div>
+
+    <div id="message" class="message">遊戲開始！請輸入數字。</div>
+
+    <div class="history-container">
+      <h3>📜 猜測紀錄</h3>
+      <ul id="historyList"></ul>
+    </div>
+  </div>
+
+  <script>
+    let answer = "";
+    let attempts = 0;
+
+    const userGuessInput = document.getElementById("userGuess");
+    const submitBtn = document.getElementById("submitBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const messageDiv = document.getElementById("message");
+    const historyList = document.getElementById("historyList");
+
+    // 產生不重複的 3 位數謎底
+    function generateAnswer() {
+      const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+      let result = "";
+      for (let i = 0; i < 3; i++) {
+        const randomIndex = Math.floor(Math.random() * digits.length);
+        result += digits[randomIndex];
+        digits.splice(randomIndex, 1);
+      }
+      return result;
+    }
+
+    // 初始化 / 重新開始遊戲
+    function initGame() {
+      answer = generateAnswer();
+      attempts = 0;
+      historyList.innerHTML = "";
+      userGuessInput.value = "";
+      userGuessInput.disabled = false;
+      submitBtn.disabled = false;
+      messageDiv.textContent = "遊戲開始！請輸入數字。";
+      messageDiv.style.backgroundColor = "#e9ecef";
+      messageDiv.style.color = "#333";
+    }
+
+    // 檢查猜測結果
+    function checkGuess() {
+      const guess = userGuessInput.value.trim();
+
+      // 驗證輸入是否為 3 位數字且不重複
+      if (!/^\d{3}$/.test(guess)) {
+        messageDiv.textContent = "⚠️ 請輸入 3 位純數字！";
+        return;
+      }
+      if (new Set(guess).size !== 3) {
+        messageDiv.textContent = "⚠️ 3 個數字不能重複喔！";
+        return;
+      }
+
+      attempts++;
+      let a = 0;
+      let b = 0;
+
+      for (let i = 0; i < 3; i++) {
+        if (guess[i] === answer[i]) {
+          a++;
+        } else if (answer.includes(guess[i])) {
+          b++;
+        }
+      }
+
+      const resultText = `${a}A${b}B`;
+
+      // 新增到歷史紀錄
+      const li = document.createElement("li");
+      li.innerHTML = `<span>第 ${attempts} 次：<strong>${guess}</strong></span> <span>${resultText}</span>`;
+      historyList.prepend(li);
+
+      // 判斷是否過關
+      if (a === 3) {
+        messageDiv.textContent = `🎉 恭喜答對！答案就是 ${answer}，共猜了 ${attempts} 次！`;
+        messageDiv.style.backgroundColor = "#d4edda";
+        messageDiv.style.color = "#155724";
+        userGuessInput.disabled = true;
+        submitBtn.disabled = true;
+      } else {
+        messageDiv.textContent = `結果：${resultText}，繼續加油！`;
+      }
+
+      userGuessInput.value = "";
+      userGuessInput.focus();
+    }
+
+    // 綁定事件
+    submitBtn.addEventListener("click", checkGuess);
+    restartBtn.addEventListener("click", initGame);
+    userGuessInput.addEventListener("keypress", function(e) {
+      if (e.key === "Enter") checkGuess();
+    });
+
+    // 啟動遊戲
+    initGame();
+  </script>
+</body>
+</html>
