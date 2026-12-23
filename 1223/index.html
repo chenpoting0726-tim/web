@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>資訊三乙陳柏廷23聖誕老人送禮大冒險</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入圓潤繁體中文字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans TC', sans-serif;
+            overflow: hidden;
+            background: #0c1435;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 毛玻璃面板 */
+        .glass-panel {
+            background: rgba(18, 22, 58, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 224, 138, 0.55);
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+        }
+
+        .hud-chip {
+            background: rgba(16, 22, 56, 0.72);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(255, 224, 138, 0.45);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 立體節慶按鈕 */
+        .festive-btn {
+            background: linear-gradient(180deg, #ff5d6c 0%, #c9184a 100%);
+            border: 3px solid #ffe08a;
+            box-shadow: 0 6px 0 #7a0d2d, 0 12px 24px rgba(0, 0, 0, 0.4);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+        }
+
+        .festive-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #7a0d2d, 0 16px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        .festive-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #7a0d2d, 0 6px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .icon-btn {
+            background: rgba(16, 22, 56, 0.8);
+            border: 2px solid rgba(255, 224, 138, 0.55);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .icon-btn:hover {
+            transform: scale(1.06);
+            background: rgba(34, 42, 92, 0.9);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .float-anim {
+            animation: floatY 2.8s ease-in-out infinite;
+        }
+
+        @keyframes glowTitle {
+            0%, 100% { text-shadow: 0 0 12px rgba(255, 224, 138, 0.6), 0 4px 0 #7a0d2d; }
+            50% { text-shadow: 0 0 24px rgba(255, 224, 138, 0.95), 0 4px 0 #7a0d2d; }
+        }
+
+        .title-glow {
+            animation: glowTitle 2.4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- 主遊戲畫布 -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 上方狀態列 HUD -->
+        <div class="pointer-events-none fixed top-0 left-0 right-0 z-20 flex flex-wrap items-start justify-between gap-2 p-3 sm:p-4">
+            <!-- 左側分數與最高分 -->
+            <div class="flex gap-2">
+                <div class="hud-chip rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 text-white">
+                    <span class="text-lg sm:text-xl">⭐</span>
+                    <div>
+                        <div class="text-[10px] sm:text-xs text-amber-200 font-bold leading-none">分數</div>
+                        <div id="scoreText" class="text-lg sm:text-2xl font-black leading-tight">0</div>
+                    </div>
+                </div>
+                <div class="hud-chip rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 text-white">
+                    <span class="text-lg sm:text-xl">🏆</span>
+                    <div>
+                        <div class="text-[10px] sm:text-xs text-amber-200 font-bold leading-none">最高分</div>
+                        <div id="highScoreText" class="text-lg sm:text-2xl font-black text-amber-300 leading-tight">0</div>
+                    </div>
+                </div>
+                <div class="hidden sm:flex hud-chip rounded-2xl px-3.5 py-2 items-center gap-2 text-white">
+                    <span class="text-xl">🏠</span>
+                    <div>
+                        <div class="text-xs text-pink-200 font-bold leading-none">已送達煙囪</div>
+                        <div id="chimneyCountText" class="text-xl font-black text-pink-200 leading-tight">0</div>
+                    </div>
+                </div>
+                <div class="hud-chip rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-1.5 text-white">
+                    <span class="text-base sm:text-xl">⚡</span>
+                    <div>
+                        <div class="text-[10px] sm:text-xs text-cyan-200 font-bold leading-none">速度</div>
+                        <div id="speedMultText" class="text-sm sm:text-xl font-black text-cyan-300 leading-tight">1.0x</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側愛心、換歌、音樂開關與暫停 -->
+            <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+                <div id="livesBox" class="hud-chip rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-0.5 sm:gap-1" aria-label="剩餘愛心">
+                    <span class="text-lg sm:text-xl">❤️</span>
+                    <span class="text-lg sm:text-xl">❤️</span>
+                    <span class="text-lg sm:text-xl">❤️</span>
+                    <span class="text-lg sm:text-xl">❤️</span>
+                    <span class="text-lg sm:text-xl">❤️</span>
+                </div>
+                <button id="switchSongBtn" class="icon-btn rounded-2xl px-2.5 py-2 sm:px-3 text-emerald-200 font-bold flex items-center gap-1 text-xs sm:text-sm cursor-pointer" title="一鍵更換聖誕歌曲">
+                    <span class="text-base sm:text-lg">⏭️</span>
+                    <span id="songNameLabel" class="hidden md:inline max-w-[110px] truncate">Deck the Halls</span>
+                    <span class="md:hidden">換歌</span>
+                </button>
+                <button id="musicBtn" class="icon-btn rounded-2xl px-2.5 py-2 sm:px-3 text-amber-200 font-bold flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer" title="切換聖誕音樂">
+                    <span id="musicIcon" class="text-base sm:text-lg">🎵</span>
+                    <span id="musicLabel" class="hidden lg:inline">音樂開</span>
+                </button>
+                <button id="pauseBtn" class="icon-btn rounded-2xl px-2.5 py-2 sm:px-3 text-sky-200 font-bold flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer" title="暫停/繼續">
+                    <span id="pauseIcon" class="text-base sm:text-lg">⏸️</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 開始畫面 -->
+        <div id="startOverlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/35">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-md w-full text-center text-white">
+                <div class="text-5xl sm:text-6xl mb-2 float-anim">🦌🛷🎅</div>
+                <h1 class="text-3xl sm:text-4xl font-black text-amber-300 title-glow tracking-wide mb-2">
+                    資訊三乙陳柏廷23聖誕老人送禮大冒險
+                </h1>
+                <p class="text-sky-100 text-sm sm:text-base mb-5">
+                    騎上馴鹿雪橇飛越極光冬夜，收集星星禮物並把驚喜投進煙囪裡！
+                </p>
+
+                <div class="grid grid-cols-2 gap-2.5 mb-5 text-left text-xs sm:text-sm">
+                    <div class="bg-white/10 rounded-2xl p-2.5 flex items-center gap-2 border border-white/15">
+                        <span class="text-2xl">⭐</span>
+                        <div>
+                            <div class="font-bold text-white">金色星星</div>
+                            <div class="text-amber-300 font-black">+15 分</div>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-2.5 flex items-center gap-2 border border-white/15">
+                        <span class="text-2xl">🎁</span>
+                        <div>
+                            <div class="font-bold text-white">禮物與拐杖糖</div>
+                            <div class="text-emerald-300 font-black">+25 分</div>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-2.5 flex items-center gap-2 border border-amber-300/35">
+                        <span class="text-2xl">🏠</span>
+                        <div>
+                            <div class="font-bold text-amber-200">飛過煙囪投遞</div>
+                            <div class="text-pink-300 font-black">+50 分 🎉</div>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-2.5 flex items-center gap-2 border border-red-400/35">
+                        <span class="text-2xl">🧊</span>
+                        <div>
+                            <div class="font-bold text-red-200">冰柱 / 暴風雪</div>
+                            <div class="text-red-400 font-black">-1 顆愛心</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="startBtn" class="festive-btn w-full rounded-2xl py-3.5 sm:py-4 text-xl font-black text-white tracking-wider cursor-pointer">
+                    ✨ 起飛送禮去！
+                </button>
+                <p class="text-[11px] sm:text-xs text-sky-200/90 mt-3">
+                    操作：按住滑鼠左鍵 / 空白鍵 / 向上鍵 / 觸控螢幕往上飛，放開緩慢下降<br>
+                    （內建《Jingle Bells》、《Deck the Halls》、《We Wish You a Merry Christmas》八音盒音樂，可一鍵換歌）
+                </p>
+            </div>
+        </div>
+
+        <!-- 暫停遮罩 -->
+        <div id="pauseOverlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/45">
+            <div class="glass-panel rounded-3xl p-6 max-w-xs w-full text-center text-white">
+                <div class="text-4xl mb-2">☕🎄</div>
+                <h2 class="text-2xl font-black text-amber-300 mb-4">休息一下</h2>
+                <button id="resumeBtn" class="festive-btn w-full rounded-2xl py-3 text-lg font-black text-white cursor-pointer">
+                    ▶️ 繼續飛行
+                </button>
+            </div>
+        </div>
+
+        <!-- 遊戲結束畫面 -->
+        <div id="gameOverOverlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/55">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center text-white">
+                <div class="text-5xl mb-2">🎅🌟</div>
+                <h2 class="text-3xl font-black text-amber-300 mb-1">送禮任務完成！</h2>
+                <p id="endSubtitle" class="text-sky-100 text-sm mb-5">小朋友們收到禮物一定超開心！</p>
+
+                <div class="bg-white/10 rounded-2xl p-4 mb-5 border border-amber-300/30 grid grid-cols-3 gap-2">
+                    <div>
+                        <div class="text-[11px] text-sky-200 font-bold">總分數</div>
+                        <div id="finalScoreText" class="text-2xl font-black text-white">0</div>
+                    </div>
+                    <div class="border-x border-white/20">
+                        <div class="text-[11px] text-pink-200 font-bold">煙囪投遞</div>
+                        <div id="finalChimneyText" class="text-2xl font-black text-pink-300">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] text-amber-200 font-bold">最高紀錄</div>
+                        <div id="finalHighScoreText" class="text-2xl font-black text-amber-300">0</div>
+                    </div>
+                </div>
+
+                <button id="restartBtn" class="festive-btn w-full rounded-2xl py-3.5 text-xl font-black text-white tracking-wider cursor-pointer">
+                    🔁 再飛一次
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 純 Web Audio API 聖誕音樂與音效合成器
+         * 支援三首經典曲目：《Jingle Bells》、《Deck the Halls》、《We Wish You a Merry Christmas》
+         */
+        class SantaAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.isMuted = false;
+                this.isPlaying = false;
+                this.timer = null;
+                this.songIdx = 0;
+                this.noteIdx = 0;
+
+                this.NOTES = {
+                    'G3': 196.00, 'A3': 220.00, 'B3': 246.94,
+                    'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23, 'F#4': 369.99, 'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
+                    'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46, 'F#5': 739.99, 'G5': 783.99, 'A5': 880.00, 'B5': 987.77,
+                    'R': 0
+                };
+
+                // 曲目 1：Jingle Bells
+                this.jingleBells = [
+                    ['E5', 0.24], ['E5', 0.24], ['E5', 0.48],
+                    ['E5', 0.24], ['E5', 0.24], ['E5', 0.48],
+                    ['E5', 0.24], ['G5', 0.24], ['C5', 0.32], ['D5', 0.16], ['E5', 0.72], ['R', 0.14],
+                    ['F5', 0.24], ['F5', 0.24], ['F5', 0.32], ['F5', 0.16],
+                    ['F5', 0.24], ['E5', 0.24], ['E5', 0.24], ['E5', 0.12], ['E5', 0.12],
+                    ['E5', 0.24], ['D5', 0.24], ['D5', 0.24], ['E5', 0.24], ['D5', 0.46], ['G5', 0.48], ['R', 0.22]
+                ];
+
+                // 曲目 2：Deck the Halls (輕快節慶版)
+                this.deckTheHalls = [
+                    ['G5', 0.36], ['F5', 0.14], ['E5', 0.25], ['D5', 0.25],
+                    ['C5', 0.25], ['D5', 0.25], ['E5', 0.25], ['C5', 0.25],
+                    ['D5', 0.16], ['E5', 0.16], ['F5', 0.16], ['D5', 0.16],
+                    ['E5', 0.36], ['D5', 0.14], ['C5', 0.25], ['B4', 0.25], ['C5', 0.55], ['R', 0.12],
+                    ['G5', 0.36], ['F5', 0.14], ['E5', 0.25], ['D5', 0.25],
+                    ['C5', 0.25], ['D5', 0.25], ['E5', 0.25], ['C5', 0.25],
+                    ['D5', 0.16], ['E5', 0.16], ['F5', 0.16], ['D5', 0.16],
+                    ['E5', 0.36], ['D5', 0.14], ['C5', 0.25], ['B4', 0.25], ['C5', 0.65], ['R', 0.3]
+                ];
+
+                // 曲目 3：We Wish You a Merry Christmas
+                this.wishMerry = [
+                    ['D4', 0.26], ['G4', 0.26], ['G4', 0.15], ['A4', 0.15], ['G4', 0.15], ['F#4', 0.15],
+                    ['E4', 0.26], ['E4', 0.26], ['E4', 0.26],
+                    ['A4', 0.26], ['A4', 0.15], ['B4', 0.15], ['A4', 0.15], ['G4', 0.15],
+                    ['F#4', 0.26], ['D4', 0.26], ['D4', 0.26],
+                    ['B4', 0.26], ['B4', 0.15], ['C5', 0.15], ['B4', 0.15], ['A4', 0.15],
+                    ['G4', 0.26], ['E4', 0.26], ['D4', 0.15], ['D4', 0.15],
+                    ['E4', 0.26], ['A4', 0.26], ['F#4', 0.26], ['G4', 0.68], ['R', 0.35]
+                ];
+
+                this.songs = [this.jingleBells, this.deckTheHalls, this.wishMerry];
+                this.songNames = ['Jingle Bells', 'Deck the Halls', 'We Wish You...'];
+            }
+
+            getCurrentSongName() {
+                return this.songNames[this.songIdx];
+            }
+
+            // 一鍵切換至下一首聖誕歌曲
+            nextSong() {
+                this.ensure();
+                if (this.timer) {
+                    clearTimeout(this.timer);
+                    this.timer = null;
+                }
+                this.songIdx = (this.songIdx + 1) % this.songs.length;
+                this.noteIdx = 0;
+                this.isMuted = false;
+                this.isPlaying = true;
+                this.tick();
+                return this.getCurrentSongName();
+            }
+
+            ensure() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {
+                    console.warn('音訊啟用失敗:', e);
+                }
+            }
+
+            playNote(freq, dur) {
+                if (!this.ctx || this.isMuted || freq <= 0) return;
+                const now = this.ctx.currentTime;
+
+                const main = this.ctx.createOscillator();
+                const gMain = this.ctx.createGain();
+                main.type = 'triangle';
+                main.frequency.setValueAtTime(freq, now);
+
+                const overtone = this.ctx.createOscillator();
+                const gOver = this.ctx.createGain();
+                overtone.type = 'sine';
+                overtone.frequency.setValueAtTime(freq * 2, now);
+
+                gMain.gain.setValueAtTime(0.001, now);
+                gMain.gain.exponentialRampToValueAtTime(0.08, now + 0.015);
+                gMain.gain.exponentialRampToValueAtTime(0.0008, now + dur * 1.4);
+
+                gOver.gain.setValueAtTime(0.001, now);
+                gOver.gain.exponentialRampToValueAtTime(0.032, now + 0.01);
+                gOver.gain.exponentialRampToValueAtTime(0.0005, now + dur * 0.9);
+
+                main.connect(gMain);
+                overtone.connect(gOver);
+                gMain.connect(this.ctx.destination);
+                gOver.connect(this.ctx.destination);
+
+                main.start(now);
+                overtone.start(now);
+                main.stop(now + dur * 1.45);
+                overtone.stop(now + dur * 0.95);
+            }
+
+            start() {
+                this.ensure();
+                if (this.isPlaying) return;
+                this.isPlaying = true;
+                this.tick();
+            }
+
+            tick() {
+                if (!this.isPlaying) return;
+                const song = this.songs[this.songIdx];
+                const [n, d] = song[this.noteIdx];
+                if (!this.isMuted && n !== 'R') {
+                    this.playNote(this.NOTES[n] || 0, d);
+                }
+                this.noteIdx++;
+                if (this.noteIdx >= song.length) {
+                    this.noteIdx = 0;
+                    this.songIdx = (this.songIdx + 1) % this.songs.length;
+                }
+                this.timer = setTimeout(() => this.tick(), d * 1000);
+            }
+
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                if (!this.isMuted) {
+                    this.ensure();
+                    if (!this.isPlaying) this.start();
+                }
+                return this.isMuted;
+            }
+
+            // 收集星星/禮物叮咚音效
+            sfxCollect(isHigh = false) {
+                if (!this.ctx || this.isMuted) return;
+                this.ensure();
+                const now = this.ctx.currentTime;
+                const seq = isHigh ? [784, 1046.5, 1318.5] : [659.25, 987.77];
+                seq.forEach((f, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sine';
+                    const t = now + i * 0.045;
+                    osc.frequency.setValueAtTime(f, t);
+                    g.gain.setValueAtTime(0.001, t);
+                    g.gain.exponentialRampToValueAtTime(0.12, t + 0.012);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.25);
+                });
+            }
+
+            // 煙囪投遞成功慶祝音效
+            sfxChimneyDeliver() {
+                if (!this.ctx || this.isMuted) return;
+                this.ensure();
+                const now = this.ctx.currentTime;
+                const chord = [523.25, 659.25, 783.99, 1046.5];
+                chord.forEach((f, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const t = now + i * 0.06;
+                    osc.frequency.setValueAtTime(f, t);
+                    g.gain.setValueAtTime(0.001, t);
+                    g.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.45);
+                });
+            }
+
+            // 撞到障礙物低沉提示
+            sfxHit() {
+                if (!this.ctx || this.isMuted) return;
+                this.ensure();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(175, now);
+                osc.frequency.exponentialRampToValueAtTime(58, now + 0.28);
+                g.gain.setValueAtTime(0.15, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.32);
+            }
+
+            // 遊戲結束音效
+            sfxGameOver() {
+                if (!this.ctx || this.isMuted) return;
+                this.ensure();
+                const now = this.ctx.currentTime;
+                [523.25, 493.88, 440, 392].forEach((f, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const t = now + i * 0.14;
+                    osc.frequency.setValueAtTime(f, t);
+                    g.gain.setValueAtTime(0.11, t);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.38);
+                });
+            }
+        }
+
+        // DOM 參照
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const audio = new SantaAudioEngine();
+
+        const scoreText = document.getElementById('scoreText');
+        const highScoreText = document.getElementById('highScoreText');
+        const chimneyCountText = document.getElementById('chimneyCountText');
+        const speedMultText = document.getElementById('speedMultText');
+        const livesBox = document.getElementById('livesBox');
+
+        const startOverlay = document.getElementById('startOverlay');
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const switchSongBtn = document.getElementById('switchSongBtn');
+        const songNameLabel = document.getElementById('songNameLabel');
+        const musicBtn = document.getElementById('musicBtn');
+        const musicIcon = document.getElementById('musicIcon');
+        const musicLabel = document.getElementById('musicLabel');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const pauseIcon = document.getElementById('pauseIcon');
+
+        const finalScoreText = document.getElementById('finalScoreText');
+        const finalChimneyText = document.getElementById('finalChimneyText');
+        const finalHighScoreText = document.getElementById('finalHighScoreText');
+        const endSubtitle = document.getElementById('endSubtitle');
+        const MAX_LIVES = 5;
+        const BASE_SCROLL_SPEED = 240;
+
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+        let state = 'menu'; // menu | playing | paused | gameover
+        let score = 0;
+        let highScore = Number(localStorage.getItem('santa_adventure_highscore') || 0);
+        let chimneysDelivered = 0;
+        let lives = MAX_LIVES;
+        let scrollSpeed = BASE_SCROLL_SPEED;
+        let speedMultiplier = 1.0;
+        let playTime = 0;
+        let distance = 0;
+        let isBoosting = false;
+        let lastTime = 0;
+        let screenShake = 0;
+        let auroraTime = 0;
+
+        // 聖誕老人馴鹿雪橇
+        const santa = {
+            x: 130,
+            y: H * 0.42,
+            vy: 0,
+            angle: 0,
+            invincible: 0,
+            w: 112,
+            h: 48
+        };
+
+        // 物件清單
+        let stars = [];
+        let snowflakes = [];
+        let trailParticles = [];
+        let collectibles = [];
+        let obstacles = [];
+        let chimneys = [];
+        let droppedGifts = [];
+        let burstParticles = [];
+        let floatingTexts = [];
+        let mountainFar = [];
+        let mountainNear = [];
+        let pineTrees = [];
+
+        let collectTimer = 0.8;
+        let obstacleTimer = 1.6;
+        let chimneyTimer = 5.5;
+
+        highScoreText.textContent = highScore;
+        songNameLabel.textContent = audio.getCurrentSongName();
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            santa.x = W < 640 ? Math.max(76, W * 0.22) : Math.max(125, W * 0.18);
+            if (state === 'menu') santa.y = H * 0.44;
+            santa.y = Math.max(70, Math.min(H - 120, santa.y));
+            initScenery();
+        }
+
+        function initScenery() {
+            stars = [];
+            for (let i = 0; i < Math.min(85, Math.floor((W * H) / 11000)); i++) {
+                stars.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H * 0.68,
+                    r: Math.random() * 1.9 + 0.6,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: Math.random() * 2 + 1
+                });
+            }
+
+            snowflakes = [];
+            for (let i = 0; i < Math.min(80, Math.floor(W / 12)); i++) {
+                snowflakes.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    r: Math.random() * 2.8 + 1,
+                    vy: Math.random() * 40 + 25,
+                    vx: Math.random() * 30 + 20,
+                    alpha: Math.random() * 0.55 + 0.3
+                });
+            }
+
+            mountainFar = [];
+            for (let x = 0; x <= W + 240; x += 180) {
+                mountainFar.push({ x, h: 120 + Math.random() * 90 });
+            }
+            mountainNear = [];
+            for (let x = 0; x <= W + 200; x += 140) {
+                mountainNear.push({ x, h: 75 + Math.random() * 65 });
+            }
+            pineTrees = [];
+            for (let x = 0; x <= W + 120; x += 58 + Math.random() * 34) {
+                pineTrees.push({ x, scale: 0.65 + Math.random() * 0.5 });
+            }
+        }
+
+        function updateHUD() {
+            scoreText.textContent = score;
+            highScoreText.textContent = highScore;
+            chimneyCountText.textContent = chimneysDelivered;
+            speedMultText.textContent = `${speedMultiplier.toFixed(1)}x`;
+            let html = '';
+            for (let i = 0; i < MAX_LIVES; i++) {
+                html += i < lives
+                    ? '<span class="text-lg sm:text-xl">❤️</span>'
+                    : '<span class="text-lg sm:text-xl opacity-30 grayscale">🖤</span>';
+            }
+            livesBox.innerHTML = html;
+        }
+
+        function startGame() {
+            audio.ensure();
+            audio.start();
+            songNameLabel.textContent = audio.getCurrentSongName();
+
+            score = 0;
+            chimneysDelivered = 0;
+            lives = MAX_LIVES;
+            scrollSpeed = BASE_SCROLL_SPEED;
+            speedMultiplier = 1.0;
+            playTime = 0;
+            distance = 0;
+            screenShake = 0;
+            isBoosting = false;
+
+            santa.y = H * 0.42;
+            santa.vy = 0;
+            santa.angle = 0;
+            santa.invincible = 0;
+
+            collectibles = [];
+            obstacles = [];
+            chimneys = [];
+            droppedGifts = [];
+            trailParticles = [];
+            burstParticles = [];
+            floatingTexts = [];
+
+            collectTimer = 0.6;
+            obstacleTimer = 1.5;
+            chimneyTimer = 4.2;
+
+            updateHUD();
+            startOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            pauseIcon.textContent = '⏸️';
+            state = 'playing';
+        }
+
+        function togglePause() {
+            if (state === 'playing') {
+                state = 'paused';
+                pauseOverlay.classList.remove('hidden');
+                pauseIcon.textContent = '▶️';
+            } else if (state === 'paused') {
+                state = 'playing';
+                pauseOverlay.classList.add('hidden');
+                pauseIcon.textContent = '⏸️';
+                lastTime = performance.now();
+            }
+        }
+
+        function endGame() {
+            state = 'gameover';
+            audio.sfxGameOver();
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('santa_adventure_highscore', String(highScore));
+                endSubtitle.textContent = '🎉 恭喜突破最高分！你是傳奇聖誕老人！';
+            } else if (chimneysDelivered >= 3) {
+                endSubtitle.textContent = `成功投遞了 ${chimneysDelivered} 戶人家的煙囪禮物！`;
+            } else {
+                endSubtitle.textContent = '再試一次，挑戰飛越更多極光夜空吧！';
+            }
+            finalScoreText.textContent = score;
+            finalChimneyText.textContent = chimneysDelivered;
+            finalHighScoreText.textContent = highScore;
+            highScoreText.textContent = highScore;
+            gameOverOverlay.classList.remove('hidden');
+        }
+
+        function addBurst(x, y, colors, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 70 + Math.random() * 170;
+                burstParticles.push({
+                    x, y,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp - 40,
+                    r: 3 + Math.random() * 3.5,
+                    color: colors[i % colors.length],
+                    life: 0.55 + Math.random() * 0.35,
+                    maxLife: 0.9
+                });
+            }
+        }
+
+        function addFloatText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 0.95, maxLife: 0.95 });
+        }
+
+        function spawnCollectible() {
+            const r = Math.random();
+            let type = 'star';
+            if (r < 0.25) type = 'gift';
+            else if (r < 0.45) type = 'candy';
+
+            collectibles.push({
+                type,
+                x: W + 45,
+                y: 86 + Math.random() * (H - 220),
+                size: type === 'star' ? 22 : 26,
+                phase: Math.random() * Math.PI * 2,
+                color: ['#e63946', '#2a9d8f', '#f4a261'][Math.floor(Math.random() * 3)]
+            });
+        }
+
+        function spawnObstacle() {
+            const r = Math.random();
+            let type = 'snowball';
+            let y = 100 + Math.random() * (H - 230);
+            if (r < 0.36) {
+                type = 'icicle'; // 頂部冰柱
+                y = 0;
+            } else if (r < 0.68) {
+                type = 'cloud'; // 暴風雪雲朵
+            }
+
+            obstacles.push({
+                type,
+                x: W + 70,
+                y,
+                size: type === 'icicle' ? 38 : (type === 'cloud' ? 46 : 30),
+                height: type === 'icicle' ? 95 + Math.random() * Math.min(130, H * 0.22) : 50,
+                phase: Math.random() * Math.PI * 2,
+                rot: 0
+            });
+        }
+
+        function spawnChimney() {
+            chimneys.push({
+                x: W + 90,
+                w: 84,
+                houseH: 96 + Math.random() * 28,
+                delivered: false
+            });
+        }
+
+        function update(dt) {
+            auroraTime += dt;
+            for (const s of stars) s.phase += dt * s.speed;
+
+            if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 30);
+
+            // 背景飄雪
+            const windFactor = state === 'playing' ? scrollSpeed * 0.35 : 22;
+            for (const f of snowflakes) {
+                f.y += f.vy * dt;
+                f.x -= (f.vx + windFactor) * dt;
+                if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
+                if (f.x < -10) { f.x = W + 10; f.y = Math.random() * H; }
+            }
+
+            if (state === 'menu') {
+                santa.y = H * 0.44 + Math.sin(auroraTime * 2.2) * 14;
+                santa.angle = Math.cos(auroraTime * 2.2) * 0.08;
+                return;
+            }
+
+            if (state !== 'playing') return;
+
+            // 速度隨遊戲時間與分數持續平滑加快（最高約 2.6x）
+            playTime += dt;
+            scrollSpeed = Math.min(620, BASE_SCROLL_SPEED + playTime * 5.2 + score * 0.22);
+            speedMultiplier = scrollSpeed / BASE_SCROLL_SPEED;
+            speedMultText.textContent = `${speedMultiplier.toFixed(1)}x`;
+            distance += scrollSpeed * dt;
+
+            // 視差背景捲動
+            for (const m of mountainFar) m.x -= scrollSpeed * 0.12 * dt;
+            if (mountainFar[0].x < -200) {
+                const first = mountainFar.shift();
+                first.x = mountainFar[mountainFar.length - 1].x + 180;
+                mountainFar.push(first);
+            }
+            for (const m of mountainNear) m.x -= scrollSpeed * 0.28 * dt;
+            if (mountainNear[0].x < -160) {
+                const first = mountainNear.shift();
+                first.x = mountainNear[mountainNear.length - 1].x + 140;
+                mountainNear.push(first);
+            }
+            for (const t of pineTrees) t.x -= scrollSpeed * 0.55 * dt;
+            if (pineTrees[0].x < -90) {
+                const first = pineTrees.shift();
+                first.x = pineTrees[pineTrees.length - 1].x + 62 + Math.random() * 28;
+                pineTrees.push(first);
+            }
+            // 聖誕老人物理（上下起伏速度與橫向速度倍率同步加快）
+            const accel = (isBoosting ? -760 : 540) * speedMultiplier;
+            const maxUpVy = -340 * speedMultiplier;
+            const maxDownVy = 310 * speedMultiplier;
+            santa.vy += accel * dt;
+            santa.vy = Math.max(maxUpVy, Math.min(maxDownVy, santa.vy));
+            santa.y += santa.vy * dt;
+
+            // 邊界限制
+            const minY = 66;
+            const maxY = H - 102;
+            if (santa.y < minY) { santa.y = minY; santa.vy = Math.max(0, santa.vy); }
+            if (santa.y > maxY) { santa.y = maxY; santa.vy = Math.min(0, santa.vy); }
+
+            santa.angle = Math.max(-0.32, Math.min(0.32, (santa.vy / speedMultiplier) * 0.0008));
+            if (santa.invincible > 0) santa.invincible = Math.max(0, santa.invincible - dt);
+
+            // 雪橇星塵尾跡
+            if (Math.random() < 0.7) {
+                trailParticles.push({
+                    x: santa.x - 42,
+                    y: santa.y + 8 + (Math.random() - 0.5) * 12,
+                    vx: -scrollSpeed * 0.45 + (Math.random() - 0.5) * 20,
+                    vy: (Math.random() - 0.5) * 25,
+                    r: 2 + Math.random() * 3,
+                    color: Math.random() > 0.4 ? '#ffe08a' : '#ff99c8',
+                    life: 0.45,
+                    maxLife: 0.45
+                });
+            }
+
+            // 生成物件
+            collectTimer -= dt;
+            if (collectTimer <= 0) {
+                spawnCollectible();
+                collectTimer = Math.max(0.55, 1.15 - score * 0.0005) + Math.random() * 0.45;
+            }
+            obstacleTimer -= dt;
+            if (obstacleTimer <= 0) {
+                spawnObstacle();
+                obstacleTimer = Math.max(0.95, 2.0 - score * 0.0008) + Math.random() * 0.65;
+            }
+            chimneyTimer -= dt;
+            if (chimneyTimer <= 0) {
+                spawnChimney();
+                chimneyTimer = 6.2 + Math.random() * 3.8;
+            }
+
+            // 更新收集物
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                const c = collectibles[i];
+                c.x -= scrollSpeed * dt;
+                c.phase += dt * 4;
+                const cy = c.y + Math.sin(c.phase) * 8;
+
+                if (Math.hypot(c.x - santa.x, cy - santa.y) < 48) {
+                    const pts = c.type === 'star' ? 15 : 25;
+                    score += pts;
+                    audio.sfxCollect(c.type !== 'star');
+                    addBurst(c.x, cy, ['#ffe08a', '#ffffff', '#ff99c8'], 10);
+                    addFloatText(c.x, cy - 16, `+${pts}`, c.type === 'star' ? '#fde047' : '#6ee7b7');
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('santa_adventure_highscore', String(highScore));
+                    }
+                    updateHUD();
+                    collectibles.splice(i, 1);
+                    continue;
+                }
+                if (c.x < -60) collectibles.splice(i, 1);
+            }
+
+            // 更新障礙物與碰撞
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const o = obstacles[i];
+                o.x -= (scrollSpeed + (o.type === 'snowball' ? 40 : 0)) * dt;
+                o.phase += dt * 3;
+                o.rot += dt * 2.5;
+
+                let hit = false;
+                if (santa.invincible <= 0) {
+                    if (o.type === 'icicle') {
+                        if (santa.x + 34 > o.x - 18 && santa.x - 30 < o.x + 18 && santa.y - 18 < o.height) {
+                            hit = true;
+                        }
+                    } else {
+                        const oy = o.y + Math.sin(o.phase) * 6;
+                        if (Math.hypot(o.x - santa.x, oy - santa.y) < o.size * 0.72 + 22) {
+                            hit = true;
+                        }
+                    }
+                }
+
+                if (hit) {
+                    lives -= 1;
+                    santa.invincible = 1.6;
+                    screenShake = 12;
+                    audio.sfxHit();
+                    addBurst(santa.x, santa.y, ['#ef4444', '#ffffff', '#fca5a5'], 18);
+                    addFloatText(santa.x, santa.y - 26, '哎呀！-1❤️', '#f87171');
+                    updateHUD();
+                    obstacles.splice(i, 1);
+                    if (lives <= 0) {
+                        endGame();
+                        return;
+                    }
+                    continue;
+                }
+                if (o.x < -100) obstacles.splice(i, 1);
+            }
+
+            // 更新煙囪與自動投遞禮物
+            for (let i = chimneys.length - 1; i >= 0; i--) {
+                const ch = chimneys[i];
+                ch.x -= scrollSpeed * dt;
+
+                if (!ch.delivered && Math.abs(ch.x - santa.x) < 48) {
+                    ch.delivered = true;
+                    droppedGifts.push({
+                        x: santa.x,
+                        y: santa.y + 18,
+                        targetX: ch.x,
+                        targetY: H - ch.houseH - 18,
+                        vy: 140
+                    });
+                }
+
+                if (ch.x < -120) chimneys.splice(i, 1);
+            }
+
+            // 更新落下中的禮物
+            for (let i = droppedGifts.length - 1; i >= 0; i--) {
+                const g = droppedGifts[i];
+                g.x += (g.targetX - g.x) * Math.min(1, dt * 7);
+                g.vy += 420 * dt;
+                g.y += g.vy * dt;
+
+                if (g.y >= g.targetY) {
+                    score += 50;
+                    chimneysDelivered += 1;
+                    audio.sfxChimneyDeliver();
+                    addBurst(g.targetX, g.targetY, ['#ff5d6c', '#ffe08a', '#2a9d8f', '#ffffff'], 22);
+                    addFloatText(g.targetX, g.targetY - 26, '投遞成功 +50 🎉', '#fde047');
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('santa_adventure_highscore', String(highScore));
+                    }
+                    updateHUD();
+                    droppedGifts.splice(i, 1);
+                }
+            }
+
+            // 粒子與飄字更新
+            for (let i = trailParticles.length - 1; i >= 0; i--) {
+                const p = trailParticles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) trailParticles.splice(i, 1);
+            }
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const p = burstParticles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 280 * dt;
+                p.life -= dt;
+                if (p.life <= 0) burstParticles.splice(i, 1);
+            }
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const t = floatingTexts[i];
+                t.y -= 48 * dt;
+                t.life -= dt;
+                if (t.life <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        function drawBackground() {
+            // 深藍到紫紅漸層冬夜天空
+            const grad = ctx.createLinearGradient(0, 0, 0, H);
+            grad.addColorStop(0, '#0a1128');
+            grad.addColorStop(0.45, '#1d1e54');
+            grad.addColorStop(0.8, '#4a1d5e');
+            grad.addColorStop(1, '#1e355e');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // 極光光帶
+            ctx.save();
+            ctx.globalAlpha = 0.24;
+            for (let band = 0; band < 2; band++) {
+                const aGrad = ctx.createLinearGradient(0, H * 0.08, 0, H * 0.45);
+                aGrad.addColorStop(0, 'rgba(72, 240, 198, 0)');
+                aGrad.addColorStop(0.5, band === 0 ? '#48f0c6' : '#a855f7');
+                aGrad.addColorStop(1, 'rgba(72, 240, 198, 0)');
+                ctx.fillStyle = aGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, H * (0.25 + band * 0.07));
+                for (let x = 0; x <= W; x += 60) {
+                    const y = H * (0.22 + band * 0.08) + Math.sin(x * 0.005 + auroraTime * 0.9 + band * 2) * 34;
+                    ctx.lineTo(x, y);
+                }
+                ctx.lineTo(W, H * 0.48);
+                ctx.lineTo(0, H * 0.48);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 閃爍星空
+            for (const s of stars) {
+                const a = 0.35 + (Math.sin(s.phase) * 0.5 + 0.5) * 0.65;
+                ctx.fillStyle = `rgba(255, 248, 214, ${a})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 溫柔滿月
+            const mx = W * 0.8;
+            const my = H * 0.2;
+            const mGlow = ctx.createRadialGradient(mx, my, 12, mx, my, 100);
+            mGlow.addColorStop(0, 'rgba(255, 245, 200, 0.9)');
+            mGlow.addColorStop(0.4, 'rgba(255, 224, 150, 0.25)');
+            mGlow.addColorStop(1, 'rgba(255, 224, 150, 0)');
+            ctx.fillStyle = mGlow;
+            ctx.beginPath();
+            ctx.arc(mx, my, 100, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff5cc';
+            ctx.beginPath();
+            ctx.arc(mx, my, Math.min(36, W * 0.055), 0, Math.PI * 2);
+            ctx.fill();
+
+            // 遠方雪山
+            ctx.fillStyle = '#252a5c';
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            for (const m of mountainFar) ctx.lineTo(m.x, H - 56 - m.h);
+            ctx.lineTo(W + 200, H);
+            ctx.closePath();
+            ctx.fill();
+
+            // 近處雪山
+            ctx.fillStyle = '#33417a';
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            for (const m of mountainNear) ctx.lineTo(m.x, H - 36 - m.h);
+            ctx.lineTo(W + 200, H);
+            ctx.closePath();
+            ctx.fill();
+
+            // 松樹林
+            for (const t of pineTrees) {
+                ctx.save();
+                ctx.translate(t.x, H - 34);
+                ctx.scale(t.scale, t.scale);
+                ctx.fillStyle = '#113a35';
+                ctx.beginPath();
+                ctx.moveTo(0, -56);
+                ctx.lineTo(-22, 0);
+                ctx.lineTo(22, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 底部雪地
+            ctx.fillStyle = '#e6f2ff';
+            ctx.fillRect(0, H - 38, W, 42);
+        }
+
+        function drawSantaSleigh() {
+            if (santa.invincible > 0 && Math.floor(santa.invincible * 12) % 2 === 0) return;
+
+            ctx.save();
+            ctx.translate(santa.x, santa.y);
+            ctx.rotate(santa.angle);
+
+            // 雪橇底部滑軌
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-46, 20);
+            ctx.lineTo(4, 20);
+            ctx.quadraticCurveTo(16, 20, 18, 10);
+            ctx.stroke();
+
+            // 紅色雪橇車身
+            ctx.fillStyle = '#c9184a';
+            ctx.beginPath();
+            ctx.roundRect(-42, -2, 48, 20, 8);
+            ctx.fill();
+            ctx.strokeStyle = '#ffe08a';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 禮物袋
+            ctx.fillStyle = '#b5172e';
+            ctx.beginPath();
+            ctx.arc(-30, -10, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 聖誕老人
+            ctx.fillStyle = '#ffd7ba';
+            ctx.beginPath();
+            ctx.arc(-10, -14, 9.5, 0, Math.PI * 2);
+            ctx.fill();
+            // 白鬍子
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-6, -9, 6, 0, Math.PI * 2);
+            ctx.fill();
+            // 紅帽
+            ctx.fillStyle = '#d62828';
+            ctx.beginPath();
+            ctx.moveTo(-20, -19);
+            ctx.lineTo(-10, -34);
+            ctx.lineTo(-1, -19);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-10, -34, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 韁繩
+            ctx.strokeStyle = '#ffe08a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -2);
+            ctx.lineTo(30, -4);
+            ctx.stroke();
+
+            // 紅鼻子馴鹿
+            ctx.fillStyle = '#9c6644';
+            ctx.beginPath();
+            ctx.ellipse(36, 2, 16, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // 馴鹿腳
+            ctx.strokeStyle = '#7f5539';
+            ctx.lineWidth = 3;
+            const legSwing = Math.sin(auroraTime * 14) * 5;
+            ctx.beginPath();
+            ctx.moveTo(28, 8); ctx.lineTo(24 + legSwing, 20);
+            ctx.moveTo(44, 8); ctx.lineTo(48 - legSwing, 20);
+            ctx.stroke();
+            // 馴鹿頭與鹿角
+            ctx.fillStyle = '#b08968';
+            ctx.beginPath();
+            ctx.arc(50, -6, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ddb892';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(48, -12); ctx.lineTo(44, -23);
+            ctx.moveTo(52, -12); ctx.lineTo(57, -22);
+            ctx.stroke();
+            // 發亮紅鼻子
+            ctx.fillStyle = '#ff2a54';
+            ctx.shadowColor = '#ff2a54';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(58, -5, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.restore();
+        }
+
+        function drawCollectible(c) {
+            const cy = c.y + Math.sin(c.phase) * 8;
+            ctx.save();
+            ctx.translate(c.x, cy);
+            if (c.type === 'star') {
+                ctx.shadowColor = '#ffe08a';
+                ctx.shadowBlur = 14;
+                ctx.fillStyle = '#ffd166';
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                    const px = Math.cos(a) * 18;
+                    const py = Math.sin(a) * 18;
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+            } else if (c.type === 'gift') {
+                ctx.fillStyle = c.color;
+                ctx.beginPath();
+                ctx.roundRect(-14, -14, 28, 28, 6);
+                ctx.fill();
+                ctx.fillStyle = '#ffe066';
+                ctx.fillRect(-3.5, -14, 7, 28);
+                ctx.fillRect(-14, -3.5, 28, 7);
+            } else {
+                // 拐杖糖
+                ctx.lineWidth = 7;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(0, 14);
+                ctx.lineTo(0, -6);
+                ctx.arc(-6, -6, 6, 0, Math.PI, true);
+                ctx.stroke();
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = '#e63946';
+                ctx.beginPath();
+                ctx.moveTo(0, 14);
+                ctx.lineTo(0, -6);
+                ctx.arc(-6, -6, 6, 0, Math.PI, true);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            ctx.restore();
+        }
+
+        function drawObstacle(o) {
+            ctx.save();
+            if (o.type === 'icicle') {
+                const g = ctx.createLinearGradient(o.x, 0, o.x, o.height);
+                g.addColorStop(0, '#bae6fd');
+                g.addColorStop(1, '#38bdf8');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(o.x - 24, 0);
+                ctx.lineTo(o.x + 24, 0);
+                ctx.lineTo(o.x, o.height);
+                ctx.closePath();
+                ctx.fill();
+            } else if (o.type === 'snowball') {
+                const oy = o.y + Math.sin(o.phase) * 6;
+                ctx.translate(o.x, oy);
+                ctx.rotate(o.rot);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.arc(0, 0, o.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            } else {
+                const oy = o.y + Math.sin(o.phase) * 6;
+                ctx.translate(o.x, oy);
+                ctx.fillStyle = '#475569';
+                ctx.beginPath();
+                ctx.arc(-18, 4, 22, 0, Math.PI * 2);
+                ctx.arc(0, -8, 26, 0, Math.PI * 2);
+                ctx.arc(20, 4, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.moveTo(-4, 10); ctx.lineTo(6, 10); ctx.lineTo(0, 26); ctx.lineTo(8, 26); ctx.lineTo(-6, 42);
+                ctx.lineTo(-2, 28); ctx.lineTo(-10, 28);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawChimney(ch) {
+            const topY = H - ch.houseH;
+            ctx.save();
+            // 溫馨小屋
+            ctx.fillStyle = '#5c3a21';
+            ctx.fillRect(ch.x - 42, topY + 28, 84, ch.houseH);
+            // 暖黃窗戶
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(ch.x - 22, topY + 48, 18, 20);
+            ctx.fillRect(ch.x + 4, topY + 48, 18, 20);
+            // 積雪屋頂
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(ch.x - 52, topY + 34);
+            ctx.lineTo(ch.x, topY + 2);
+            ctx.lineTo(ch.x + 52, topY + 34);
+            ctx.closePath();
+            ctx.fill();
+            // 磚紅煙囪
+            ctx.fillStyle = ch.delivered ? '#16a34a' : '#b91c1c';
+            ctx.fillRect(ch.x - 16, topY - 22, 32, 34);
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(ch.x - 20, topY - 26, 40, 8);
+            // 提示光箭頭
+            if (!ch.delivered) {
+                ctx.fillStyle = '#fde047';
+                ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('▼ 投遞點', ch.x, topY - 36 + Math.sin(auroraTime * 8) * 4);
+            }
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.save();
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+            }
+
+            drawBackground();
+
+            for (const ch of chimneys) drawChimney(ch);
+            for (const c of collectibles) drawCollectible(c);
+            for (const o of obstacles) drawObstacle(o);
+
+            // 落下的禮物
+            for (const g of droppedGifts) {
+                ctx.fillStyle = '#e63946';
+                ctx.fillRect(g.x - 10, g.y - 10, 20, 20);
+                ctx.fillStyle = '#ffe066';
+                ctx.fillRect(g.x - 2.5, g.y - 10, 5, 20);
+                ctx.fillRect(g.x - 10, g.y - 2.5, 20, 5);
+            }
+
+            // 尾跡與粒子
+            for (const p of trailParticles) {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            drawSantaSleigh();
+
+            for (const p of burstParticles) {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // 飄雪前景
+            for (const f of snowflakes) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 加分/提示飄字
+            for (const t of floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+                ctx.font = '900 21px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'rgba(10, 16, 40, 0.85)';
+                ctx.strokeText(t.text, t.x, t.y);
+                ctx.fillStyle = t.color;
+                ctx.fillText(t.text, t.x, t.y);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function loop(ts) {
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.05, (ts - lastTime) / 1000);
+            lastTime = ts;
+            update(dt);
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        // 操作事件
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                if (state === 'playing') {
+                    e.preventDefault();
+                    isBoosting = true;
+                }
+            }
+            if (e.code === 'KeyP' || e.code === 'Escape') {
+                if (state === 'playing' || state === 'paused') togglePause();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                isBoosting = false;
+            }
+        });
+
+        canvas.addEventListener('mousedown', () => { if (state === 'playing') isBoosting = true; });
+        window.addEventListener('mouseup', () => { isBoosting = false; });
+        canvas.addEventListener('touchstart', () => { if (state === 'playing') isBoosting = true; }, { passive: true });
+        window.addEventListener('touchend', () => { isBoosting = false; }, { passive: true });
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        pauseBtn.addEventListener('click', togglePause);
+        resumeBtn.addEventListener('click', togglePause);
+        switchSongBtn.addEventListener('click', () => {
+            const newName = audio.nextSong();
+            songNameLabel.textContent = newName;
+            musicIcon.textContent = '🎵';
+            musicLabel.textContent = '音樂開';
+            addFloatText(santa.x, Math.max(70, santa.y - 42), `🎵 ${newName}`, '#6ee7b7');
+        });
+        musicBtn.addEventListener('click', () => {
+            const muted = audio.toggleMute();
+            musicIcon.textContent = muted ? '🔇' : '🎵';
+            musicLabel.textContent = muted ? '音樂關' : '音樂開';
+        });
+
+        window.addEventListener('resize', resize);
+        window.onload = () => {
+            resize();
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
